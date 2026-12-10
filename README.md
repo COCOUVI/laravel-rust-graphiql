@@ -25,8 +25,9 @@ The crate is not on crates.io yet. Until the first release, use the Git reposito
 laravel-graphiql = { git = "https://github.com/COCOUVI/laravel-rust-graphiql", rev = "<reviewed-commit>" }
 ```
 
-GraphiQL pages are rendered with MiniJinja, so enable `laravel-rust`'s `minijinja` feature in the
-application:
+GraphiQL pages are rendered with MiniJinja. `laravel-rust` enables the `minijinja` feature by
+default, so a standard application needs nothing extra. If your application disables default
+features, enable it:
 
 ```toml
 [dependencies]
