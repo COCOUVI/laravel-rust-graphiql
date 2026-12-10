@@ -3,8 +3,14 @@ title: Introduction
 weight: 1
 ---
 
-{{description}}
+Serve the [GraphiQL](https://github.com/graphql/graphiql) in-browser IDE from a Laravel Rust
+application.
 
-This package registers its defaults and an injectable service through `spatie-laravel-package-tools` and the native Laravel provider lifecycle. Applications register the provider explicitly and can override its typed settings or replace the service.
+The package does not contain a GraphQL server. It points the interface at the endpoint the
+application already serves, usually [laravel-lighthouse](https://github.com/ozkanozcan/laravel-lighthouse-rust)
+on `/graphql`.
+
+This is a community package, not an official Laravel package. It is a port of
+[mll-lab/laravel-graphiql](https://github.com/mll-lab/laravel-graphiql).
 
 Continue with [installation](installation-and-setup.md) and [usage](usage.md).

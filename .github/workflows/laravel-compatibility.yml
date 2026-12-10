@@ -21,31 +21,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - laravel: '0.1.0'
-            package-tools: '0.1.5'
-          - laravel: '0.2.0'
-            package-tools: '0.1.7'
-          - laravel: '0.3.0'
-            package-tools: latest
-          - laravel: latest
-            package-tools: latest
+        laravel: ['0.3.0', latest]
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-      - name: Configure template sample
-        if: hashFiles('configure.py') != ''
-        run: python3 configure.py --defaults --no-check --no-github
       - uses: Swatinem/rust-cache@v2
       - name: Select framework version
         env:
           LARAVEL_VERSION: ${{ matrix.laravel }}
-          PACKAGE_TOOLS_VERSION: ${{ matrix.package-tools }}
         run: |
           cargo update
-          if [ "$PACKAGE_TOOLS_VERSION" != latest ]; then
-            cargo update -p spatie-laravel-package-tools --precise "$PACKAGE_TOOLS_VERSION"
-          fi
           if [ "$LARAVEL_VERSION" = latest ]; then
             latest=$(curl -fsS https://index.crates.io/la/ra/laravel-rust | jq -rs '[.[] | select(.yanked == false) | .vers | select(test("^0[.][0-9]+[.][0-9]+$"))] | max_by(split(".") | map(tonumber))')
             cargo update -p laravel-rust --precise "$latest"

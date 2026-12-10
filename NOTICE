@@ -1,0 +1,22 @@
+# Notice
+
+`laravel-graphiql` is a Rust port of the PHP package `mll-lab/laravel-graphiql`.
+
+## mll-lab/laravel-graphiql
+
+Copyright (c) MLL
+
+Licensed under the MIT License.
+
+<https://github.com/mll-lab/laravel-graphiql>
+
+## GraphiQL
+
+Copyright (c) GraphQL Contributors
+
+Licensed under the MIT License.
+
+<https://github.com/graphql/graphiql>
+
+The GraphiQL page loads React, ReactDOM, GraphiQL and the GraphiQL Explorer plugin from the
+jsDelivr CDN. Those libraries keep their own licenses.

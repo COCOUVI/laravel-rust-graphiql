@@ -1,27 +1,41 @@
 [package]
-name = {{crate_name_quoted}}
+name = "laravel-graphiql"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
-authors = [{{author_quoted}}]
-description = {{description_quoted}}
+authors = ["COCOUVI <cocouvialexandro74@gmail.com>"]
+description = "Serve the GraphiQL in-browser IDE from a Laravel Rust application"
 license = "MIT"
-repository = "https://github.com/{{owner}}/{{repository}}"
-documentation = "https://github.com/{{owner}}/{{repository}}/tree/main/docs"
+repository = "https://github.com/COCOUVI/laravel-rust-graphiql"
+documentation = "https://github.com/COCOUVI/laravel-rust-graphiql/tree/main/docs"
 readme = "README.md"
-keywords = ["spatie"]
-categories = ["development-tools"]
+keywords = ["laravel", "graphql", "graphiql", "laravel-rust"]
+categories = ["web-programming", "web-programming::http-server"]
 publish = false
-include = ["/src/", "/tests/", "!/tests/**/__pycache__/**", "!/tests/**/*.pyc", "/build.rs", "/docs/", "/README.md", "/LICENSE.md", "/CHANGELOG.md", "/CONTRIBUTING.md", "/SECURITY.md", "/Cargo.lock"]
+include = [
+    "/src/",
+    "/tests/",
+    "/build.rs",
+    "/docs/",
+    "/README.md",
+    "/LICENSE.md",
+    "/NOTICE",
+    "/CHANGELOG.md",
+    "/CONTRIBUTING.md",
+    "/SECURITY.md",
+    "/Cargo.lock",
+]
 
 [lib]
-name = "{{crate_import}}"
+name = "laravel_graphiql"
 
 [dependencies]
-laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false }
-spatie-laravel-package-tools = ">=0.1.5, <1.0"
+laravel = { package = "laravel-rust", version = "0.3", default-features = false }
 
 [dev-dependencies]
+laravel = { package = "laravel-rust", version = "0.3", default-features = false, features = [
+    "minijinja",
+] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [lints.rust]
