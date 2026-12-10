@@ -3,26 +3,33 @@
 Serve the [GraphiQL](https://github.com/graphql/graphiql) in-browser IDE from a Laravel Rust
 application.
 
-This package is under development. Registry publication is disabled.
-
 The package does not contain a GraphQL server. It points the interface at the endpoint the
 application already serves, usually
 [laravel-lighthouse](https://github.com/ozkanozcan/laravel-lighthouse-rust) on `/graphql`.
 
 This is a community package, not an official Laravel package. It is a port of
-[mll-lab/laravel-graphiql](https://github.com/mll-lab/laravel-graphiql).
+[mll-lab/laravel-graphiql](https://github.com/mll-lab/laravel-graphiql), which is licensed under
+the MIT License. See [NOTICE](https://github.com/COCOUVI/laravel-rust-graphiql/blob/main/NOTICE)
+for details.
 
 ## Installation
 
-```toml
-[dependencies]
-laravel-graphiql = { path = "../laravel-rust-graphiql" }
-laravel = { package = "laravel-rust", version = "0.3", default-features = false }
+```sh
+cargo add laravel-graphiql
 ```
 
-## Usage
+GraphiQL pages are rendered with MiniJinja, so enable `laravel-rust`'s `minijinja` feature in the
+application:
 
-Register `GraphiQLServiceProvider` in `src/app.rs`:
+```toml
+[dependencies]
+laravel-graphiql = "0.1"
+laravel = { package = "laravel-rust", version = "0.3", default-features = false, features = [
+    "minijinja",
+] }
+```
+
+Then register the provider in `src/app.rs`:
 
 ```rust
 # #[tokio::main]
@@ -41,6 +48,75 @@ let app = Application::configure()
 # }
 ```
 
+Open `/graphiql` and the page calls `/graphql`.
+
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `GRAPHIQL_ENABLED` | `true` | Register the route. Set it to `false` to disable the interface. |
+| `GRAPHIQL_PATH` | `/graphiql` | The URI the interface is served at. |
+| `GRAPHIQL_ENDPOINT` | `/graphql` | The GraphQL endpoint the page calls. |
+| `GRAPHIQL_SUBSCRIPTION_ENDPOINT` | unset | The WebSocket endpoint the page uses for subscriptions. |
+
+Values can also be changed in code, before the application is created:
+
+```rust
+# use laravel::Application;
+# use laravel_graphiql::GraphiQLConfig;
+# Application::configure()
+.with_config(|config, _| {
+    config.section_mut::<GraphiQLConfig>().endpoint = "/api/graphql".to_owned();
+})
+# ;
+```
+
+The route is registered outside the `web` and `api` groups, so it uses no session and no CSRF
+token, as the PHP package does by default.
+
+## Replacing the view
+
+The page is embedded under the `graphiql` view namespace. To replace it, create
+`resources/views/vendor/graphiql/index.html` in the application. Laravel checks that file before
+the package's copy.
+
+The view receives `url` and `subscription_url` as complete JavaScript string literals, quotes and
+escaping included, so print them with the `safe` filter. It also receives the CDN URLs
+`react_js`, `react_dom_js`, `graphiql_css`, `explorer_css`, `favicon`, `graphiql_js` and
+`explorer_js`.
+
+## Security
+
+GraphiQL exposes the schema and an interactive query editor. Disable it in production unless the
+endpoint is protected:
+
+```sh
+GRAPHIQL_ENABLED=false
+```
+
+## Differences from the PHP package
+
+- One route in `0.1.0`; several routes with their own endpoints come later.
+- The route group and middleware are fixed outside `web` and `api`; they are not configurable.
+- JS and CSS come from the jsDelivr CDN. There is no `graphiql:download-assets` equivalent, so an
+  application without CDN access cannot serve them locally yet.
+- No session-based authentication with a CSRF token.
+
+## Compatibility
+
+| laravel-graphiql | laravel-rust | Rust |
+| --- | --- | --- |
+| 0.1.0 | 0.3 | 1.99+ |
+
+## Testing
+
+```sh
+cargo test --locked --all-targets --all-features
+cargo test --locked --doc --all-features
+```
+
+See [all quality checks](docs/testing.md).
+
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
@@ -58,6 +134,7 @@ Report vulnerabilities privately using the instructions in [SECURITY.md](SECURIT
 
 - [COCOUVI](https://github.com/COCOUVI)
 - [mll-lab/laravel-graphiql](https://github.com/mll-lab/laravel-graphiql)
+- [GraphiQL](https://github.com/graphql/graphiql)
 
 ## License
 
