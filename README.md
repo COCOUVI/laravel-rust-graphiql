@@ -18,12 +18,7 @@ for details.
 cargo add laravel-graphiql
 ```
 
-The crate is not on crates.io yet. Until the first release, use the Git repository:
-
-```toml
-[dependencies]
-laravel-graphiql = { git = "https://github.com/COCOUVI/laravel-rust-graphiql", rev = "<reviewed-commit>" }
-```
+Laravel Rust 0.3 and Rust 1.99+ are required.
 
 GraphiQL pages are rendered with MiniJinja. `laravel-rust` enables the `minijinja` feature by
 default, so a standard application needs nothing extra. If your application disables default
