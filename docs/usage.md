@@ -48,8 +48,7 @@ code:
 ```
 
 The endpoint defaults to `/graphql`, which matches laravel-lighthouse. The route is registered
-outside the `web` and `api` groups, so it uses no session and no CSRF token, as the PHP package
-does by default.
+outside the `web` and `api` groups, so it uses no session and no CSRF token.
 
 ## Replacing the view
 

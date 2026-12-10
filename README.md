@@ -75,7 +75,7 @@ Values can also be changed in code, before the application is created:
 ```
 
 The route is registered outside the `web` and `api` groups, so it uses no session and no CSRF
-token, as the PHP package does by default.
+token.
 
 ## Replacing the view
 
@@ -102,7 +102,7 @@ GRAPHIQL_ENABLED=false
 - Serves one GraphiQL 4 page with the Explorer plugin, at `/graphiql` by default.
 - Points the page at the application's GraphQL endpoint and an optional subscription endpoint.
 - Registers the route outside the `web` and `api` groups, so it uses no session and no CSRF
-  token, as the PHP package does by default.
+  token.
 - Loads React, ReactDOM, GraphiQL and the Explorer plugin from the jsDelivr CDN.
 - Embeds the page under the `graphiql` view namespace so the application can replace it.
 - Turns itself off with `GRAPHIQL_ENABLED=false`.
