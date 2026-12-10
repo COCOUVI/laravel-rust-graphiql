@@ -3,12 +3,15 @@ title: Installation
 weight: 3
 ---
 
-Requires Rust 1.99+ and `laravel-rust 0.3` from crates.io. Registry publication of this package
-is disabled while it is under development.
+Requires Rust 1.99+ and `laravel-rust 0.3`. The package is not published on crates.io yet;
+depend on the repository until the first release:
 
-```sh
-cargo add laravel-graphiql
+```toml
+[dependencies]
+laravel-graphiql = { git = "https://github.com/COCOUVI/laravel-rust-graphiql", rev = "<reviewed-commit>" }
 ```
+
+After publication, install it with `cargo add laravel-graphiql`.
 
 GraphiQL pages are rendered with MiniJinja, so enable `laravel-rust`'s `minijinja` feature in the
 application:
