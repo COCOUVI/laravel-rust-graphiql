@@ -102,13 +102,22 @@ endpoint is protected:
 GRAPHIQL_ENABLED=false
 ```
 
-## Differences from the PHP package
+## What it does
 
-- One route in `0.1.0`; several routes with their own endpoints come later.
-- The route group and middleware are fixed outside `web` and `api`; they are not configurable.
-- JS and CSS come from the jsDelivr CDN. There is no `graphiql:download-assets` equivalent, so an
-  application without CDN access cannot serve them locally yet.
-- No session-based authentication with a CSRF token.
+- Serves one GraphiQL 4 page with the Explorer plugin, at `/graphiql` by default.
+- Points the page at the application's GraphQL endpoint and an optional subscription endpoint.
+- Registers the route outside the `web` and `api` groups, so it uses no session and no CSRF
+  token, as the PHP package does by default.
+- Loads React, ReactDOM, GraphiQL and the Explorer plugin from the jsDelivr CDN.
+- Embeds the page under the `graphiql` view namespace so the application can replace it.
+- Turns itself off with `GRAPHIQL_ENABLED=false`.
+
+## Coming next
+
+- `0.2.0`: several routes, each with its own GraphQL endpoint.
+- `0.3.0`: embedded JS and CSS behind a `local-assets` feature, served under `/vendor/graphiql/`,
+  for applications without CDN access.
+- `0.4.0`: a configurable route group and middleware, including `web` for sessions and CSRF.
 
 ## Compatibility
 
