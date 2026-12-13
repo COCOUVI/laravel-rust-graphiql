@@ -26,7 +26,7 @@ features, enable it:
 
 ```toml
 [dependencies]
-laravel-graphiql = "0.1"
+laravel-graphiql = "0.2"
 laravel = { package = "laravel-rust", version = "0.3", default-features = false, features = [
     "minijinja",
 ] }
@@ -77,6 +77,37 @@ Values can also be changed in code, before the application is created:
 The route is registered outside the `web` and `api` groups, so it uses no session and no CSRF
 token.
 
+## Several interfaces
+
+Serve more than one GraphiQL page, each against its own GraphQL endpoint, with
+`GraphiQLConfig::routes`:
+
+```rust
+# #[tokio::main]
+# async fn main() {
+use laravel::{Application, config::Env};
+use laravel_graphiql::{GraphiQLConfig, GraphiQLRoute, GraphiQLServiceProvider};
+
+let app = Application::configure()
+    .replace_env(Env::default())
+    .with_config(|config, _| {
+        config.section_mut::<GraphiQLConfig>().routes.push(
+            GraphiQLRoute::new("/admin/graphiql", "/admin/graphql"),
+        );
+    })
+    .with_providers(|providers| {
+        providers.add(GraphiQLServiceProvider);
+    })
+    .create();
+
+# let _ = app;
+# }
+```
+
+A route whose path matches the environment one replaces it, so the same setting can repoint
+`/graphiql` without adding a second page. Add a subscription endpoint with
+`GraphiQLRoute::new(..).subscription_endpoint("wss://example.test/graphql")`.
+
 ## Replacing the view
 
 The page is embedded under the `graphiql` view namespace. To replace it, create
@@ -99,9 +130,9 @@ GRAPHIQL_ENABLED=false
 
 ## What it does
 
-- Serves one GraphiQL 4 page with the Explorer plugin, at `/graphiql` by default.
-- Points the page at the application's GraphQL endpoint and an optional subscription endpoint.
-- Registers the route outside the `web` and `api` groups, so it uses no session and no CSRF
+- Serves GraphiQL 4 pages with the Explorer plugin, at `/graphiql` by default.
+- Serves any number of interfaces, each with its own GraphQL and subscription endpoint.
+- Registers the routes outside the `web` and `api` groups, so they use no session and no CSRF
   token.
 - Loads GraphiQL 4 and the Explorer plugin from the jsDelivr CDN.
 - Embeds the page under the `graphiql` view namespace so the application can replace it.
@@ -109,7 +140,6 @@ GRAPHIQL_ENABLED=false
 
 ## Coming next
 
-- `0.2.0`: several routes, each with its own GraphQL endpoint.
 - `0.3.0`: embedded JS and CSS behind a `local-assets` feature, served under `/vendor/graphiql/`,
   for applications without CDN access.
 - `0.4.0`: a configurable route group and middleware, including `web` for sessions and CSRF.
@@ -118,6 +148,7 @@ GRAPHIQL_ENABLED=false
 
 | laravel-graphiql | laravel-rust | Rust |
 | --- | --- | --- |
+| 0.2.0 | 0.3 | 1.99+ |
 | 0.1.0 | 0.3 | 1.99+ |
 
 ## Testing

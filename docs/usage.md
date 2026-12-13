@@ -47,8 +47,37 @@ code:
 # ;
 ```
 
-The endpoint defaults to `/graphql`, which matches laravel-lighthouse. The route is registered
-outside the `web` and `api` groups, so it uses no session and no CSRF token.
+The endpoint defaults to `/graphql`, which matches laravel-lighthouse. The routes are registered
+outside the `web` and `api` groups, so they use no session and no CSRF token.
+
+## Several interfaces
+
+Add a route per interface in `with_config`; each has its own GraphQL endpoint:
+
+```rust
+# #[tokio::main]
+# async fn main() {
+use laravel::{Application, config::Env};
+use laravel_graphiql::{GraphiQLConfig, GraphiQLRoute, GraphiQLServiceProvider};
+
+let app = Application::configure()
+    .replace_env(Env::default())
+    .with_config(|config, _| {
+        config.section_mut::<GraphiQLConfig>().routes.push(
+            GraphiQLRoute::new("/admin/graphiql", "/admin/graphql"),
+        );
+    })
+    .with_providers(|providers| {
+        providers.add(GraphiQLServiceProvider);
+    })
+    .create();
+
+# let _ = app;
+# }
+```
+
+A route whose path matches the environment one replaces it. `GraphiQLRoute::new(..)
+.subscription_endpoint(..)` sets the WebSocket endpoint of one interface.
 
 ## Replacing the view
 

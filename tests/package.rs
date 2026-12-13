@@ -2,7 +2,7 @@
 
 use laravel::foundation::ApplicationBuilder;
 use laravel::testing::prelude::*;
-use laravel_graphiql::GraphiQLServiceProvider;
+use laravel_graphiql::{GraphiQLConfig, GraphiQLRoute, GraphiQLServiceProvider};
 
 fn configure() -> ApplicationBuilder {
     Application::configure()
@@ -65,6 +65,45 @@ async fn the_subscription_endpoint_setting_reaches_the_page() {
         .await
         .assert_ok()
         .assert_see("wss://example.test/graphql");
+}
+
+#[laravel::test]
+async fn extra_routes_serve_their_own_endpoint() {
+    let app = configure()
+        .with_config(|config, _| {
+            config
+                .section_mut::<GraphiQLConfig>()
+                .routes
+                .push(GraphiQLRoute::new("/admin/graphiql", "/admin/graphql"));
+        })
+        .create();
+
+    app.get("/admin/graphiql")
+        .await
+        .assert_ok()
+        .assert_see(r#"url: "/admin/graphql""#);
+    app.get("/graphiql")
+        .await
+        .assert_ok()
+        .assert_see(r#"url: "/graphql""#);
+}
+
+#[laravel::test]
+async fn a_route_with_the_same_path_repoints_the_environment_one() {
+    let app = configure()
+        .with_config(|config, _| {
+            config.section_mut::<GraphiQLConfig>().routes =
+                vec![GraphiQLRoute::new("/graphiql", "https://api.test/graphql")];
+        })
+        .create();
+
+    let body = app.get("/graphiql").await.assert_ok().text();
+
+    assert!(
+        body.contains(r#"url: "https://api.test/graphql""#),
+        "{body}"
+    );
+    assert!(!body.contains(r#"url: "/graphql""#), "{body}");
 }
 
 #[laravel::test]

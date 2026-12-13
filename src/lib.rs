@@ -33,10 +33,41 @@ pub mod assets {
         "https://cdn.jsdelivr.net/npm/@graphiql/plugin-explorer@4/dist/index.umd.js";
 }
 
+/// One GraphiQL interface and the GraphQL endpoint it talks to.
+///
+/// Build one with [`GraphiQLRoute::new`] and add it to `GraphiQLConfig::routes` to serve a
+/// second interface, such as an admin one, next to the route read from the environment.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct GraphiQLRoute {
+    /// The URI the interface is served at.
+    pub path: String,
+    /// The GraphQL endpoint the page calls.
+    pub endpoint: String,
+    /// The WebSocket endpoint the page calls for subscriptions, unset by default.
+    pub subscription_endpoint: Option<String>,
+}
+
+impl GraphiQLRoute {
+    /// Serves the interface at `path` and points it at `endpoint`.
+    pub fn new(path: impl Into<String>, endpoint: impl Into<String>) -> Self {
+        Self {
+            path: path.into(),
+            endpoint: endpoint.into(),
+            subscription_endpoint: None,
+        }
+    }
+
+    /// Points subscriptions at `endpoint`.
+    pub fn subscription_endpoint(mut self, endpoint: impl Into<String>) -> Self {
+        self.subscription_endpoint = Some(endpoint.into());
+        self
+    }
+}
+
 /// GraphiQL settings, read from the environment.
 #[derive(Clone, Debug, Section)]
 pub struct GraphiQLConfig {
-    /// Register the route. Set `GRAPHIQL_ENABLED=false` to disable the interface.
+    /// Register the routes. Set `GRAPHIQL_ENABLED=false` to disable every interface.
     #[env("GRAPHIQL_ENABLED", default = true)]
     pub enabled: bool,
     /// The URI the interface is served at, `/graphiql` by default.
@@ -48,6 +79,33 @@ pub struct GraphiQLConfig {
     /// The WebSocket endpoint the page calls for subscriptions, unset by default.
     #[env("GRAPHIQL_SUBSCRIPTION_ENDPOINT")]
     pub subscription_endpoint: Option<String>,
+    /// Extra interfaces, each with its own GraphQL endpoint.
+    ///
+    /// Set them in `with_config`. A route whose path matches an earlier one replaces it, so a
+    /// configuration can repoint the route read from the environment.
+    pub routes: Vec<GraphiQLRoute>,
+}
+
+impl GraphiQLConfig {
+    /// Every interface to serve, the route read from the environment first.
+    ///
+    /// A route in `routes` whose path matches an earlier one replaces it.
+    pub fn resolved_routes(&self) -> Vec<GraphiQLRoute> {
+        let mut resolved = vec![GraphiQLRoute {
+            path: self.path.clone(),
+            endpoint: self.endpoint.clone(),
+            subscription_endpoint: self.subscription_endpoint.clone(),
+        }];
+
+        for route in &self.routes {
+            match resolved.iter_mut().find(|served| served.path == route.path) {
+                Some(served) => *served = route.clone(),
+                None => resolved.push(route.clone()),
+            }
+        }
+
+        resolved
+    }
 }
 
 /// Registers the GraphiQL configuration, route and view with the application.
@@ -68,17 +126,32 @@ impl ServiceProvider for GraphiQLServiceProvider {
         app.views()
             .namespace("graphiql", laravel::embed!("resources/views"));
 
-        let path = config.path;
+        let routes = config.resolved_routes();
         app.routing().routes(move |route| {
-            route.get(&path, graphiql);
+            for GraphiQLRoute {
+                path,
+                endpoint,
+                subscription_endpoint,
+            } in routes
+            {
+                route.get(&path, move || {
+                    let endpoint = endpoint.clone();
+                    let subscription_endpoint = subscription_endpoint.clone();
+
+                    async move { render(&endpoint, subscription_endpoint.as_deref()) }
+                });
+            }
         });
     }
 }
 
 /// Renders the GraphiQL page for the configured GraphQL and subscription endpoints.
 pub async fn graphiql(config: Section<GraphiQLConfig>) -> View {
-    let subscription_url = config.subscription_endpoint.as_deref().unwrap_or("");
+    render(&config.endpoint, config.subscription_endpoint.as_deref())
+}
 
+/// Renders one GraphiQL page.
+fn render(endpoint: &str, subscription_endpoint: Option<&str>) -> View {
     view(
         "graphiql::index",
         data! {
@@ -89,8 +162,8 @@ pub async fn graphiql(config: Section<GraphiQLConfig>) -> View {
             favicon => assets::FAVICON,
             graphiql_js => assets::GRAPHIQL_JS,
             explorer_js => assets::EXPLORER_JS,
-            url => js_string(&config.endpoint),
-            subscription_url => js_string(subscription_url),
+            url => js_string(endpoint),
+            subscription_url => js_string(subscription_endpoint.unwrap_or("")),
         },
     )
 }
@@ -132,10 +205,10 @@ mod guide {
 mod tests {
     use laravel::config::Env;
 
-    use super::{GraphiQLConfig, js_string};
+    use super::{GraphiQLConfig, GraphiQLRoute, js_string};
 
     #[test]
-    fn defaults_match_the_php_package() {
+    fn defaults_are_stable() {
         let config = GraphiQLConfig::default();
 
         assert!(config.enabled);
@@ -182,6 +255,42 @@ mod tests {
         assert_eq!(
             js_string("it's \"quoted\" </script>\n"),
             r#""it\u0027s \"quoted\" \u003c/script\u003e\n""#
+        );
+    }
+
+    #[test]
+    fn extra_routes_are_served_after_the_environment_one() {
+        let mut config = GraphiQLConfig::default();
+        config
+            .routes
+            .push(GraphiQLRoute::new("/admin/graphiql", "/admin/graphql"));
+
+        let routes = config.resolved_routes();
+
+        assert_eq!(
+            routes,
+            [
+                GraphiQLRoute::new("/graphiql", "/graphql"),
+                GraphiQLRoute::new("/admin/graphiql", "/admin/graphql"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_route_with_the_same_path_replaces_the_environment_one() {
+        let mut config = GraphiQLConfig::default();
+        config.routes.push(
+            GraphiQLRoute::new("/graphiql", "https://api.test/graphql")
+                .subscription_endpoint("wss://api.test/graphql"),
+        );
+
+        let routes = config.resolved_routes();
+
+        assert_eq!(routes.len(), 1);
+        assert_eq!(routes[0].endpoint, "https://api.test/graphql");
+        assert_eq!(
+            routes[0].subscription_endpoint.as_deref(),
+            Some("wss://api.test/graphql")
         );
     }
 }

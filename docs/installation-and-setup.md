@@ -15,7 +15,7 @@ enable it:
 
 ```toml
 [dependencies]
-laravel-graphiql = "0.1"
+laravel-graphiql = "0.2"
 laravel = { package = "laravel-rust", version = "0.3", default-features = false, features = [
     "minijinja",
 ] }
